@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { act, render, screen } from '@testing-library/react';
-import { useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import { useServerSeeded } from './useServerSeeded';
 
 /**
@@ -19,6 +19,13 @@ function Panel({ initial }: { initial: string }) {
       <button onClick={markSaved}>Mark saved</button>
     </>
   );
+}
+
+/** Edits after the panel is on screen and before React has run its deferred effects. */
+function EditsOnArrival() {
+  const [value, setValue] = useServerSeeded('seeded');
+  useLayoutEffect(() => setValue('edited'), [setValue]);
+  return <output data-testid="value">{value}</output>;
 }
 
 const value = () => screen.getByTestId('value').textContent;
@@ -41,6 +48,12 @@ describe('useServerSeeded', () => {
 
     // The defect this hook was written for: without it, this response replaces the edit.
     press('Respond');
+    expect(value()).toBe('edited');
+  });
+
+  it('keeps an edit made the moment the panel appears', () => {
+    // A seed queued by the first render must not land on top of an edit that beat it.
+    render(<EditsOnArrival />);
     expect(value()).toBe('edited');
   });
 

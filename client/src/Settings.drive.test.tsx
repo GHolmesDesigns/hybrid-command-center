@@ -26,9 +26,6 @@ describe('Settings Google Drive (C52)', () => {
       </MemoryRouter>,
     );
     expect(await screen.findByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
-    await waitFor(() =>
-      expect(requests.some((request) => request.url.endsWith('/api/settings/drive'))).toBe(true),
-    );
   };
 
   it('opens Picker and saves the selected folder id', async () => {
@@ -49,7 +46,9 @@ describe('Settings Google Drive (C52)', () => {
     });
 
     await renderSettings();
-    fireEvent.click(screen.getByRole('button', { name: /Choose root folder with Google Picker/i }));
+    fireEvent.click(
+      await screen.findByRole('button', { name: /Choose root folder with Google Picker/i }),
+    );
 
     await waitFor(() =>
       expect(
@@ -84,7 +83,9 @@ describe('Settings Google Drive (C52)', () => {
     const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false);
 
     await renderSettings();
-    fireEvent.click(screen.getByRole('button', { name: /Change root folder with Google Picker/i }));
+    fireEvent.click(
+      await screen.findByRole('button', { name: /Change root folder with Google Picker/i }),
+    );
 
     await waitFor(() => expect(drivePicker.pickDriveFolder).toHaveBeenCalled());
     expect(requests.some((request) => request.url.endsWith('/api/settings/drive/root'))).toBe(
@@ -107,9 +108,8 @@ describe('Settings Google Drive (C52)', () => {
       },
     };
     await renderSettings();
-    expect(screen.getByRole('link', { name: /Google Account permissions/i })).toHaveAttribute(
-      'href',
-      'https://myaccount.google.com/permissions',
-    );
+    expect(
+      await screen.findByRole('link', { name: /Google Account permissions/i }),
+    ).toHaveAttribute('href', 'https://myaccount.google.com/permissions');
   });
 });
