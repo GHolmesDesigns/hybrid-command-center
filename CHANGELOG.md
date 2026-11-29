@@ -1,5 +1,15 @@
 # Changelog
 
+## [7.6.2] - 2026-11-29
+
+### Fixed
+
+- The automated browser check for the client merge dialog now passes on current Chrome.
+  The app itself is unchanged.
+
+### Breaking changes
+
+None.
 ## [7.6.1] - 2026-11-12
 
 ### Fixed
