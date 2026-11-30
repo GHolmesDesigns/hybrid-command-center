@@ -1,5 +1,15 @@
 # Changelog
 
+## [7.6.3] - 2026-11-30
+
+### Fixed
+
+- A change made in a Settings panel, or to publish-preview account choices, the moment it appears is
+  no longer undone as the page finishes loading.
+
+### Breaking changes
+
+None.
 ## [7.6.2] - 2026-11-29
 
 ### Fixed
