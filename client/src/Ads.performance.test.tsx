@@ -89,6 +89,12 @@ const renderAds = async (path = '/ads') => {
   );
   expect(await screen.findByRole('heading', { level: 1, name: 'Ads performance' })).toBeVisible();
 };
+/** The button is on screen, disabled, before the snapshot is read; a click then does nothing. */
+const clickRefresh = async () => {
+  const button = screen.getByRole('button', { name: 'Refresh from Google' });
+  await waitFor(() => expect(button).toBeEnabled());
+  fireEvent.click(button);
+};
 const performanceReads = () =>
   requests.filter((request) => request.url.endsWith('/api/ads/performance'));
 const refreshes = () =>
@@ -165,7 +171,7 @@ describe('Ads performance page (C259)', () => {
   it('refreshes only on the button and shows the new snapshot', async () => {
     testState.adsPerformancePayload = performance([usd]);
     await renderAds();
-    fireEvent.click(await screen.findByRole('button', { name: 'Refresh from Google' }));
+    await clickRefresh();
     await waitFor(() => expect(refreshes()).toHaveLength(1));
     expect(refreshes()[0].method).toBe('POST');
   });
@@ -193,7 +199,7 @@ describe('Ads performance page (C259)', () => {
     testState.adsPerformancePayload = performance([usd]);
     testState.adsRefreshError = 'Google Ads is rate limiting this app.';
     await renderAds();
-    fireEvent.click(await screen.findByRole('button', { name: 'Refresh from Google' }));
+    await clickRefresh();
     expect(await screen.findByRole('alert')).toHaveTextContent('rate limiting');
     expect(screen.getByText('Spring Search')).toBeVisible();
   });

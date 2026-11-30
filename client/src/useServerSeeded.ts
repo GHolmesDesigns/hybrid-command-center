@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useState, type Dispatch, type SetStateAction } from 'react';
+import {
+  useCallback,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type Dispatch,
+  type SetStateAction,
+} from 'react';
 
 /**
  * Local editing state seeded from a server value, which a later server response must not overwrite.
@@ -48,23 +55,25 @@ import { useCallback, useEffect, useState, type Dispatch, type SetStateAction } 
  *   that and lets the next `fromServer` seed again
  */
 export function useServerSeeded<T>(fromServer: T): [T, Dispatch<SetStateAction<T>>, () => void] {
-  const [value, setValue] = useState<T>(fromServer);
-  const [edited, setEdited] = useState(false);
-
-  // `edited` is a dependency rather than a ref read: clearing it has to re-seed on the same pass,
-  // which is what makes `markSaved` adopt the value that was just written instead of waiting for
-  // some later unrelated fetch to arrive.
-  useEffect(() => {
-    if (edited) return;
-    setValue(fromServer);
-  }, [fromServer, edited]);
+  // `null` is "untouched". While it is, the server value is read during render rather than copied
+  // into state by an effect: a copy is a deferred write, and an edit made after the panel appears
+  // but before React runs that effect would be overwritten by it.
+  const [draft, setDraft] = useState<{ value: T } | null>(null);
+  const latest = useRef(fromServer);
+  useLayoutEffect(() => {
+    latest.current = fromServer;
+  }, [fromServer]);
 
   const edit = useCallback<Dispatch<SetStateAction<T>>>((next) => {
-    setEdited(true);
-    setValue(next);
+    setDraft((current) => ({
+      value:
+        typeof next === 'function'
+          ? (next as (previous: T) => T)(current ? current.value : latest.current)
+          : next,
+    }));
   }, []);
 
-  const markSaved = useCallback(() => setEdited(false), []);
+  const markSaved = useCallback(() => setDraft(null), []);
 
-  return [value, edit, markSaved];
+  return [draft ? draft.value : fromServer, edit, markSaved];
 }
