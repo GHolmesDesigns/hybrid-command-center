@@ -91,7 +91,12 @@ jobs:
       - name: Audit dependencies
         run: npm audit --audit-level=high
 
+      # `tsc` needs more than Node's default heap on a hosted runner (about 2 GB), where it aborts
+      # with "JavaScript heap out of memory". Both steps that run it set the limit; see
+      # `server/scripts/ci-workflow.test.ts`.
       - name: Typecheck
+        env:
+          NODE_OPTIONS: --max-old-space-size=4096
         run: npm run typecheck
 
       - name: Lint
@@ -197,7 +202,10 @@ jobs:
       - name: Run unit and integration tests with coverage
         run: npm run test:coverage
 
+      # `build` runs `typecheck` first, so it needs the same heap.
       - name: Build
+        env:
+          NODE_OPTIONS: --max-old-space-size=4096
         run: npm run build
 
       - name: Install Playwright browser
