@@ -1,5 +1,18 @@
 # Changelog
 
+## [7.6.4] - 2026-12-09
+
+### Fixed
+
+- Pull request checks no longer stop during typecheck or build because Node ran out of memory. The app itself is unchanged.
+
+### Security
+
+- Updated the locked `cross-spawn` dependency to 7.1.2, which fixes critical command-injection advisories on Windows. (#817)
+
+### Breaking changes
+
+None.
 ## [7.6.3] - 2026-11-30
 
 ### Fixed
