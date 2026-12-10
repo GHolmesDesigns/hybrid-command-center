@@ -152,8 +152,16 @@ test('a client identity outlives a rename at its source, and follows a merge', a
       .getByRole('radio', { name: /Keep destination/ }),
   ).toBeChecked();
   await mergeConfirmationReady(page, merge);
+  // The merge is held back so the checks below cannot pass before it has been saved.
+  await page.route('**/api/clients/*/merge', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1_000));
+    await route.continue();
+  });
   await merge.getByRole('button', { name: 'Merge clients' }).click();
-  await expect(page.getByRole('heading', { name: survivorName })).toBeVisible();
+  // The dialog's own preview heading names the survivor too, so wait for the dialog to close:
+  // it does only after the merge has been saved.
+  await expect(merge).toBeHidden();
+  await expect(page.getByRole('heading', { level: 1, name: survivorName })).toBeVisible();
 
   // The survivor holds exactly what was chosen: the imported notes, the typed contact, its name.
   const merged = (
