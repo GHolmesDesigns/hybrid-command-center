@@ -89,6 +89,11 @@ const openSettings = async (page: Page) => {
   // of the gap this spec failed by on CI. Waiting here rather than at each call site keeps the two
   // comparable by construction, and leaves the assertions exact.
   await layoutSettled(page);
+  // The Google Ads card sits between Drive and the cards measured below it, and grows by its
+  // button once its status read answers. Measure only after it has.
+  await expect(
+    page.getByRole('button', { name: /^(Connect|Reconnect) Google Ads$/ }),
+  ).toBeVisible();
 };
 
 /** The Drive card as it looks connected, with a root folder set: several controls taller. */
@@ -171,6 +176,11 @@ test('a Settings card follows its own column, and no card follows the other one'
 
   // The same card a few hundred pixels shorter: no credentials, so nothing but the warning and
   // a disabled button. The content above the rest of the left stack has shrunk.
+  // The Ads card answers late on this render, so measuring before it has loaded would show.
+  await page.route('**/api/ads/status', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1_000));
+    await route.continue();
+  });
   await serveUnconfiguredDrive(page);
   await openSettings(page);
   await expect(page.getByText('Credentials required')).toBeVisible();
@@ -180,6 +190,16 @@ test('a Settings card follows its own column, and no card follows the other one'
   const shrankBy =
     find(connected, 'Google Drive').height - find(disconnected, 'Google Drive').height;
   expect(Math.round(shrankBy)).toBeGreaterThan(0);
+
+  // Drive is the only card that changed. Any other difference is named here rather than showing
+  // up below as an unexplained distance.
+  const otherHeights = (boxes: CardBox[]) =>
+    Object.fromEntries(
+      boxes
+        .filter((box) => box.heading !== 'Google Drive')
+        .map((box) => [box.heading, Math.round(box.height)]),
+    );
+  expect(otherHeights(disconnected)).toEqual(otherHeights(connected));
 
   // Every later card in the Drive card's own column moved up by exactly what it lost. Not
   // "moved up somewhat": the whole point is that the distance is the content's and nothing
