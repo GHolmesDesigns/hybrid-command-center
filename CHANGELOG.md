@@ -1,5 +1,14 @@
 # Changelog
 
+## [7.6.5] - 2026-12-16
+
+### Fixed
+
+- The Agent handoffs list check now waits for the handoffs to load, so it no longer fails unrelated pull requests intermittently. Nothing in the app changes.
+
+### Breaking changes
+
+None.
 ## [7.6.4] - 2026-12-09
 
 ### Fixed
