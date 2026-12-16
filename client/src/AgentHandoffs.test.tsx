@@ -51,22 +51,31 @@ describe('Agents Agent handoffs card', () => {
     expect(await screen.findByRole('heading', { level: 2, name: 'Agent handoffs' })).toBeVisible();
   };
 
+  /** Holds back the list answer, so the card is first on screen with nothing in it. */
+  const delayHandoffList = () => {
+    const respond = vi.mocked(fetch).getMockImplementation()!;
+    vi.mocked(fetch).mockImplementation(async (input, init) => {
+      const response = await respond(input, init);
+      if (String(input).endsWith('/api/agent-handoffs')) {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      }
+      return response;
+    });
+  };
+
   it('lists open handoffs, opens detail, and cancels with a reason', async () => {
     const row = openHandoff();
     const detail: AgentHandoffDetail = { ...row, notes: [] };
     testState.tasksPayload = [task('t1', 'Caption review')];
     testState.agentHandoffsPayload = [row];
     testState.agentHandoffDetailPayload = detail;
+    delayHandoffList();
 
     await openSettings();
-    await waitFor(() =>
-      expect(requests.some((request) => request.url.endsWith('/api/agent-handoffs'))).toBe(true),
-    );
-
     const card = screen
       .getByRole('heading', { level: 2, name: 'Agent handoffs' })
       .closest('.settings-card') as HTMLElement;
-    expect(card).toHaveTextContent('Please finish the caption review.');
+    await waitFor(() => expect(card).toHaveTextContent('Please finish the caption review.'));
     expect(card.querySelector('a')?.getAttribute('href')).toBe('/countdown/t1');
 
     fireEvent.click(screen.getByRole('button', { name: /cursor/i }));
